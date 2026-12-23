@@ -51,51 +51,14 @@ if(APPLE)
   endif(BUNDLE_CASA_APP)
 endif(APPLE)
 
-# use python3 module to obtain system information
-EXECUTE_PROCESS(COMMAND which python3
-                COMMAND tr -d '\n'
-                OUTPUT_VARIABLE PYTHON3_EXEC)
-MESSAGE(STATUS "python3 exec: ${PYTHON3_EXEC}")
-if(NOT PYTHON_INCLUDE_PATH)
-  # first try python3 to get include path
-  EXECUTE_PROCESS(COMMAND ${PYTHON3_EXEC} -c "import sysconfig; print(sysconfig.get_path('include'))"
-                  COMMAND tr -d '\n'
-                  OUTPUT_VARIABLE _PYTHON_INCLUDE_PATH)
-  set(PYTHON_INCLUDE_PATH ${_PYTHON_INCLUDE_PATH} CACHE PATH "Python include path")
-endif()
-MESSAGE(STATUS "python3 include path ${PYTHON_INCLUDE_PATH}")
-
-if (NOT NUMPY_INCLUDE_DIR)
-  # first try python3 to get include path
-  EXECUTE_PROCESS(COMMAND ${PYTHON3_EXEC} -c "import numpy; print(numpy.get_include())"
-                  COMMAND tr -d '\n'
-                  OUTPUT_VARIABLE _NUMPY_INCLUDE_DIR)
-  set(NUMPY_INCLUDE_DIR ${_NUMPY_INCLUDE_DIR} CACHE PATH "Numpy include path")
-endif()
-MESSAGE(STATUS "numpy include path ${NUMPY_INCLUDE_DIR}")
-
-if (PYTHON_INCLUDE_PATH AND NUMPY_INCLUDE_DIR)
-  EXECUTE_PROCESS(COMMAND ${PYTHON3_EXEC} -c "import sysconfig; print(sysconfig.get_python_version())"
-                  COMMAND tr -d '\n'
-                  OUTPUT_VARIABLE VER)
-  set(PYTHON_VERSION "${VER}" CACHE STRING "Python version")
-
-  EXECUTE_PROCESS(COMMAND echo ${PYTHON_INCLUDE_PATH}
-                  COMMAND sed -e "s|\\(.*\\)/include.*|\\1|g"
-                  COMMAND tr -d '\n'
-                  OUTPUT_VARIABLE _PYTHON_ROOTDIR)
-  FIND_LIBRARY(PYTHON_LIBRARY
-               NAMES python${VER} python${VER}m
-               PATHS ${_PYTHON_ROOTDIR}/lib ${_PYTHON_ROOTDIR}/lib64
-               NO_DEFAULT_PATH)
-  MESSAGE(STATUS "python library path is ${PYTHON_LIBRARY}")
-endif()
-
-message(STATUS "PYTHON_VERSION = ${PYTHON_VERSION}")
-
 if(EIGEN3_FOUND)
 	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -I${EIGEN3_INCLUDE_DIR}")
 endif(EIGEN3_FOUND)
+
+find_package(FFTW3 3.3.2 REQUIRED)
+if(FFTW3_FOUND)
+	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -I${FFTW3_INCLUDE_DIR}")
+endif(FFTW3_FOUND)
 
 project(libsakura-python)
 set(CMAKE_INSTALL_PREFIX /usr/local)
@@ -125,6 +88,11 @@ message("CMAKE_CXX_FLAGS_RELEASE was set to ${CMAKE_CXX_FLAGS_RELEASE}")
 set(ADDITIONAL_CXXFLAGS_Default "-march=corei7 -DARCH_SUFFIX=Default -DARCH_DEFAULT=1")
 
 set(SOURCE python-binding.cc)
+#set(SOURCE python-binding.cc ${PROJECT_SOURCE_DIR}/../src/baseline.cc ${PROJECT_SOURCE_DIR}/../src/bit_operation.cc ${PROJECT_SOURCE_DIR}/../src/bool_filter_collection.cc
+#	${PROJECT_SOURCE_DIR}/../src/convolution.cc ${PROJECT_SOURCE_DIR}/../src/gridding.cc ${PROJECT_SOURCE_DIR}/../src/interpolation.cc
+#	${PROJECT_SOURCE_DIR}/../src/normalization.cc ${PROJECT_SOURCE_DIR}/../src/numeric_operation.cc ${PROJECT_SOURCE_DIR}/../src/statistics.cc ${PROJECT_SOURCE_DIR}/../src/fft.cc
+#	${PROJECT_SOURCE_DIR}/../src/gen_util.cc ${PROJECT_SOURCE_DIR}/../src/concurrent.cc ${PROJECT_SOURCE_DIR}/../src/mask_edge.cc
+#	)
 
 configure_file (
   "${PROJECT_SOURCE_DIR}/libsakura/config-python.h.in"
@@ -139,28 +107,26 @@ if(LOG4CXX_FOUND)
     set(INCLUDE_DIR ${LOG4CXX_INCLUDE_DIR} "${INCLUDE_DIR}")
 endif(LOG4CXX_FOUND)
 
-if (NUMPY_INCLUDE_DIR)
-    set(INCLUDE_DIR "${INCLUDE_DIR}" ${NUMPY_INCLUDE_DIR})
-endif(NUMPY_INCLUDE_DIR)
+find_package(Python COMPONENTS Interpreter Development.Module NumPy REQUIRED)
 
+Python_add_library(libsakurapy MODULE ${SOURCE})
+set(INCLUDE_DIR "${INCLUDE_DIR}" ${Python_INCLUDE_DIRS} ${Python_NumPy_INCLUDE_DIRS})
 include_directories(${INCLUDE_DIR})
-
-#find_library(pthread pthread)
-add_library(sakurapy SHARED ${SOURCE})
-set(public_headers
-	libsakura/sakura-python.h
-	${PROJECT_BINARY_DIR}/libsakura/config-python.h
-	)
+message("INCLUDE_DIR is ${INCLUDE_DIR}")
+#set(public_headers
+#	libsakura/sakura-python.h
+#	${PROJECT_BINARY_DIR}/libsakura/config-python.h
+#	)
 
 set(libsakura_VERSION_MAJOR 0)
 set(libsakura_VERSION_MINOR 1)
 
-set_target_properties(sakurapy PROPERTIES
-	VERSION "${libsakura_VERSION_MAJOR}.${libsakura_VERSION_MINOR}"
-	SOVERSION "${libsakura_VERSION_MAJOR}"
-	PUBLIC_HEADER "${public_headers}"
-	SUFFIX .so
-)
+#set_target_properties(libsakurapy PROPERTIES
+#	VERSION "${libsakura_VERSION_MAJOR}.${libsakura_VERSION_MINOR}"
+#	SOVERSION "${libsakura_VERSION_MAJOR}"
+#	PUBLIC_HEADER "${public_headers}"
+#	SUFFIX .so
+#)
 
 # test
 if(WITH_CASA)
@@ -171,16 +137,16 @@ endif(WITH_CASA)
 # no need to link Python library except macOS
 if (APPLE)
   if(LOG4CXX_FOUND)
-      target_link_libraries(sakurapy sakura log4cxx ${PYTHON_LIBRARY} ${CMAKE_THREAD_LIBS_INIT})
+      target_link_libraries(libsakurapy PUBLIC sakura ${FFTW3_LIBRARIES} log4cxx ${PYTHON_LIBRARY} ${CMAKE_THREAD_LIBS_INIT})
   else(LOG4CXX_FOUND)
-      target_link_libraries(sakurapy sakura ${PYTHON_LIBRARY} ${CMAKE_THREAD_LIBS_INIT})
+      target_link_libraries(libsakurapy PUBLIC sakura ${FFTW3_LIBRARIES} ${PYTHON_LIBRARY} ${CMAKE_THREAD_LIBS_INIT})
   endif(LOG4CXX_FOUND)
 else()
   message(STATUS "PYTHON Version ${PYTHON_VERSION}: not linking libpython")
   if(LOG4CXX_FOUND)
-      target_link_libraries(sakurapy sakura log4cxx ${CMAKE_THREAD_LIBS_INIT})
+      target_link_libraries(libsakurapy PUBLIC sakura ${FFTW3_LIBRARIES} log4cxx ${CMAKE_THREAD_LIBS_INIT})
   else(LOG4CXX_FOUND)
-      target_link_libraries(sakurapy sakura ${CMAKE_THREAD_LIBS_INIT})
+      target_link_libraries(libsakurapy PUBLIC sakura ${FFTW3_LIBRARIES} ${CMAKE_THREAD_LIBS_INIT})
   endif(LOG4CXX_FOUND)
 endif()
 
@@ -217,13 +183,14 @@ add_custom_target(pytest
 
 add_dependencies(pytest copyTest)
 
-install(TARGETS sakurapy
-	LIBRARY DESTINATION lib
-	PUBLIC_HEADER DESTINATION include/libsakura)
+install(TARGETS libsakurapy
+	DESTINATION
+)
+#	PUBLIC_HEADER DESTINATION include/libsakura)
 
 if(WITH_CASA)
   message(STATUS "edit dependency on Python")
-  add_custom_command(TARGET sakurapy
+  add_custom_command(TARGET libsakurapy
                      POST_BUILD
                      COMMAND ${PROJECT_SOURCE_DIR}/../bin/osx_python_to_casa.sh )
 endif(WITH_CASA)
