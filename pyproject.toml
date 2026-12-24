@@ -11,7 +11,7 @@ dependencies = [
 
 [tool.scikit-build]
 cmake.source-dir = "libsakura"
-cmake.args = ["-DENABLE_TEST=OFF", "-DPYTHON_BINDING=ON", "-DBUILD_DOC=OFF"]
+cmake.args = ["-DENABLE_TEST=OFF", "-DPYTHON_BINDING=ON", "-DBUILD_DOC=OFF", "-DCMAKE_MACOSX_RPATH=ON"]
 
 [tool.scikit-build.wheel]
 packages = ["libsakura/python-binding/src/libsakurapy"]

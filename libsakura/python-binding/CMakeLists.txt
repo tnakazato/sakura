@@ -101,32 +101,12 @@ if(LOG4CXX_FOUND)
     set(INCLUDE_DIR ${LOG4CXX_INCLUDE_DIR} "${INCLUDE_DIR}")
 endif(LOG4CXX_FOUND)
 
-if (APPLE)
-  set(CMAKE_INSTALL_NAME_DIR "$ORIGIN/lib")
-else()
-  set(CMAKE_INSTALL_RPATH "$ORIGIN/lib")
-endif()
-
 find_package(Python COMPONENTS Interpreter Development.Module NumPy REQUIRED)
 
 Python_add_library(libsakurapy MODULE ${SOURCE})
 set(INCLUDE_DIR "${INCLUDE_DIR}" ${Python_INCLUDE_DIRS} ${Python_NumPy_INCLUDE_DIRS})
 include_directories(${INCLUDE_DIR})
 message("INCLUDE_DIR is ${INCLUDE_DIR}")
-#set(public_headers
-#	libsakura/sakura-python.h
-#	${PROJECT_BINARY_DIR}/libsakura/config-python.h
-#	)
-
-# set(libsakura_VERSION_MAJOR 0)
-# set(libsakura_VERSION_MINOR 1)
-
-#set_target_properties(libsakurapy PROPERTIES
-#	VERSION "${libsakura_VERSION_MAJOR}.${libsakura_VERSION_MINOR}"
-#	SOVERSION "${libsakura_VERSION_MAJOR}"
-#	PUBLIC_HEADER "${public_headers}"
-#	SUFFIX .so
-#)
 
 # test
 if(WITH_CASA)
@@ -183,10 +163,29 @@ add_custom_target(pytest
 
 add_dependencies(pytest copyTest)
 
+set(public_headers
+    libsakura/sakura-python.h
+    ${PROJECT_BINARY_DIR}/libsakura/config-python.h
+)
+
+if (APPLE)
+    message("This is APPLE!")
+    set_target_properties(libsakurapy PROPERTIES
+        PUBLIC_HEADER "${public_headers}"
+        # INSTALL_NAME_DIR "@loader_path/lib"
+        INSTALL_RPATH "@loader_path/lib"
+    )
+else()
+    set_target_properties(libsakurapy PROPERTIES
+        PUBLIC_HEADER "${public_headers}"
+        INSTALL_RPATH "$ORIGIN/lib"
+    )
+endif(APPLE)
+
 install(TARGETS libsakurapy
 	DESTINATION "."
+    PUBLIC_HEADER DESTINATION include/libsakura
 )
-#	PUBLIC_HEADER DESTINATION include/libsakura)
 
 if(WITH_CASA)
   message(STATUS "edit dependency on Python")
