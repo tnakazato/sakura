@@ -23,7 +23,6 @@
 #
 find_package(Threads)
 find_package(OpenMP)
-find_package(EIGEN3 REQUIRED)
 find_package(LOG4CXX)
 
 option(BUNDLE_CASA_APP "Bundle python-binding to CASA release package (OSX only)" OFF)
@@ -50,10 +49,6 @@ if(APPLE)
     message(STATUS TN_DEBUG END)
   endif(BUNDLE_CASA_APP)
 endif(APPLE)
-
-if(EIGEN3_FOUND)
-	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -I${EIGEN3_INCLUDE_DIR}")
-endif(EIGEN3_FOUND)
 
 find_package(FFTW3 3.3.2 REQUIRED)
 if(FFTW3_FOUND)
@@ -99,8 +94,7 @@ configure_file (
   "${PROJECT_BINARY_DIR}/libsakura/config-python.h"
   @ONLY)
 
-set(INCLUDE_DIR ${EIGEN3_INCLUDE_DIR}
-	    ${PYTHON_INCLUDE_PATH}
+set(INCLUDE_DIR ${PYTHON_INCLUDE_PATH}
 	    "${PROJECT_SOURCE_DIR}/../src" "${PROJECT_BINARY_DIR}/../bin"
 	    "${PROJECT_BINARY_DIR}" "${PROJECT_SOURCE_DIR}")
 if(LOG4CXX_FOUND)
@@ -184,7 +178,7 @@ add_custom_target(pytest
 add_dependencies(pytest copyTest)
 
 install(TARGETS libsakurapy
-	DESTINATION
+	DESTINATION "."
 )
 #	PUBLIC_HEADER DESTINATION include/libsakura)
 

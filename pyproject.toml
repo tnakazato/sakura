@@ -5,7 +5,14 @@ build-backend = "scikit_build_core.build"
 [project]
 name = "libsakurapy"
 version = "5.3.2"
+dependencies = [
+  "numpy"
+]
 
 [tool.scikit-build]
 cmake.source-dir = "libsakura"
-cmake.args = ["-DEIGEN3_INCLUDE_DIR=/work/nakazato/priism/priism/eigen-3.3.7", "-DENABLE_TEST=OFF", "-DPYTHON_BINDING=ON", "-DBUILD_DOC=OFF"]
+cmake.args = ["-DENABLE_TEST=OFF", "-DPYTHON_BINDING=ON", "-DBUILD_DOC=OFF"]
+
+[tool.scikit-build.wheel]
+packages = ["libsakura/python-binding/libsakurapy"]
+install-dir = "libsakurapy"

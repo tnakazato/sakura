@@ -23,8 +23,22 @@
 #
 project(libsakura VERSION 5.3.2)
 
+set(_EIGEN3_VERSION "3.3.7")
+if(NOT IS_READABLE "${PROJECT_SOURCE_DIR}/eigen")
+  execute_process(
+      COMMAND git clone https://gitlab.com/libeigen/eigen.git
+      WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+  )
+  execute_process(
+      COMMAND git checkout ${_EIGEN3_VERSION}
+      WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}/eigen
+  )
+endif()
+
+set(EIGEN3_INCLUDE_DIR ${PROJECT_SOURCE_DIR}/eigen)
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -I${EIGEN3_INCLUDE_DIR}")
+
 find_package(Threads)
-find_package(EIGEN3 3.2.0 REQUIRED)
 find_package(LOG4CXX)
 find_package(FFTW3 3.3.2 REQUIRED)
 include(SetArchFlags)
@@ -34,9 +48,6 @@ set(CMAKE_INSTALL_PREFIX /usr/local)
 set(libsakura_PREFIX sakura)
 
 set(CMAKE_CXX_FLAGS "-I${PROJECT_BINARY_DIR} -I${PROJECT_SOURCE_DIR} ${CMAKE_CXX_FLAGS}")
-if(EIGEN3_FOUND)
-	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -I${EIGEN3_INCLUDE_DIR}")
-endif(EIGEN3_FOUND)
 if(FFTW3_FOUND)
 	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -I${FFTW3_INCLUDE_DIR}")
 endif(FFTW3_FOUND)
