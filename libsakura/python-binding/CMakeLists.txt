@@ -101,6 +101,12 @@ if(LOG4CXX_FOUND)
     set(INCLUDE_DIR ${LOG4CXX_INCLUDE_DIR} "${INCLUDE_DIR}")
 endif(LOG4CXX_FOUND)
 
+if (APPLE)
+  set(CMAKE_INSTALL_NAME_DIR "$ORIGIN/lib")
+else()
+  set(CMAKE_INSTALL_RPATH "$ORIGIN/lib")
+endif()
+
 find_package(Python COMPONENTS Interpreter Development.Module NumPy REQUIRED)
 
 Python_add_library(libsakurapy MODULE ${SOURCE})
@@ -112,8 +118,8 @@ message("INCLUDE_DIR is ${INCLUDE_DIR}")
 #	${PROJECT_BINARY_DIR}/libsakura/config-python.h
 #	)
 
-set(libsakura_VERSION_MAJOR 0)
-set(libsakura_VERSION_MINOR 1)
+# set(libsakura_VERSION_MAJOR 0)
+# set(libsakura_VERSION_MINOR 1)
 
 #set_target_properties(libsakurapy PROPERTIES
 #	VERSION "${libsakura_VERSION_MAJOR}.${libsakura_VERSION_MINOR}"
