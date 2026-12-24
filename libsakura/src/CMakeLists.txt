@@ -24,7 +24,7 @@
 project(libsakura VERSION 5.3.2)
 
 set(_EIGEN3_VERSION "3.3.7")
-if(NOT IS_READABLE "${PROJECT_SOURCE_DIR}/eigen")
+if(NOT EXISTS "${PROJECT_SOURCE_DIR}/eigen")
   execute_process(
       COMMAND git clone https://gitlab.com/libeigen/eigen.git
       WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
