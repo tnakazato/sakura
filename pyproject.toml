@@ -9,7 +9,7 @@ authors = [
     {name = "Wataru Kawasaki"},
     {name = "Kohji Nakamura"},
     {name = "Kanako Sugimoto"},
-    {name = "Takeshi Nakazato"},
+    {name = "Takeshi Nakazato", email = "takeshi.nakazato@nao.ac.jp"},
 ]
 maintainers =[
     {name = "Takeshi Nakazato", email = "takeshi.nakazato@nao.ac.jp"},
