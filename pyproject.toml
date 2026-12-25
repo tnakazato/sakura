@@ -4,10 +4,29 @@ build-backend = "scikit_build_core.build"
 
 [project]
 name = "libsakurapy"
-version = "5.3.2"
+authors = [
+    {name = "Shinnosuke Kawakami"},
+    {name = "Wataru Kawasaki"},
+    {name = "Kohji Nakamura"},
+    {name = "Kanako Sugimoto"},
+    {name = "Takeshi Nakazato"},
+]
+maintainers =[
+    {name = "Takeshi Nakazato", email = "takeshi.nakazato@nao.ac.jp"},
+]
+description = "High-performance, thread-safe library compatible with C and C++ that is optimized for data analysis of astronomy and astrophysics."
+license = "GPL-3.0-or-later"
+license-files = ["libsakura/COPYING", "libsakura/COPYING.LESSER"]
+dynamic = ["version"]
 dependencies = [
   "numpy"
 ]
+
+[project.urls]
+Documentation = "https://tnakazato.github.io/sakura"
+Repository = "https://github.com/tnakazato/sakura.git"
+Issues = "https://github.com/tnakazato/sakura/issues"
+
 
 [tool.scikit-build]
 cmake.source-dir = "libsakura"
@@ -16,3 +35,9 @@ cmake.args = ["-DENABLE_TEST=OFF", "-DPYTHON_BINDING=ON", "-DBUILD_DOC=OFF", "-D
 [tool.scikit-build.wheel]
 packages = ["libsakura/python-binding/src/libsakurapy"]
 install-dir = "libsakurapy"
+
+[[tool.dynamic-metadata]]
+provider = "scikit_build_core.metadata.regex"
+field = "version"
+input = "libsakura/src/CMakeLists.txt"
+regex = '''(?is)project\s*\(libsakura\s+\bVERSION\s+(?P<value>[0-9]+(?:\.[0-9]+)*)'''
