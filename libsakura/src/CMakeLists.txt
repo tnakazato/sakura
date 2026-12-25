@@ -21,7 +21,7 @@
 # along with Sakura.  If not, see <http://www.gnu.org/licenses/>.
 # @SAKURA_LICENSE_HEADER_END@
 #
-project(libsakura VERSION 5.3.2)
+project(libsakura VERSION 5.4.0)
 
 set(_EIGEN3_VERSION "3.3.7")
 if(NOT EXISTS "${PROJECT_SOURCE_DIR}/eigen")
