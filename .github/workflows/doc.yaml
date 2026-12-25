@@ -52,7 +52,7 @@ jobs:
           python-version: '3.12'
 
       - name: Install dependencies (Ubuntu)
-        run: sudo apt-get install -y libfftw3-bin libfftw3-dev libeigen3-dev doxygen
+        run: sudo apt-get install -y libfftw3-bin libfftw3-dev doxygen
 
       - name: Install numpy
         run: python3 -m pip install --upgrade pip numpy
@@ -63,7 +63,12 @@ jobs:
         run: |
           cd ${{github.workspace}}/libsakura/
           mkdir build && cd build
-          cmake .. -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} -DBUILD_DOC=ON -DSIMD_ARCH=SSE4 -DENABLE_TEST=OFF
+          cmake .. \
+            -DPython_EXECUTABLE="$(command -v python3)" \
+            -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
+            -DBUILD_DOC=ON \
+            -DSIMD_ARCH=SSE4 \
+            -DENABLE_TEST=OFF
 
       - name: Build Documentation
         run: |
