@@ -23,7 +23,6 @@
 #
 find_package(Threads)
 find_package(OpenMP)
-find_package(EIGEN3 REQUIRED)
 find_package(LOG4CXX)
 
 option(BUNDLE_CASA_APP "Bundle python-binding to CASA release package (OSX only)" OFF)
@@ -51,59 +50,12 @@ if(APPLE)
   endif(BUNDLE_CASA_APP)
 endif(APPLE)
 
-# use python3 module to obtain system information
-EXECUTE_PROCESS(COMMAND which python3
-                COMMAND tr -d '\n'
-                OUTPUT_VARIABLE PYTHON3_EXEC)
-MESSAGE(STATUS "python3 exec: ${PYTHON3_EXEC}")
-if(NOT PYTHON_INCLUDE_PATH)
-  # first try python3 to get include path
-  EXECUTE_PROCESS(COMMAND ${PYTHON3_EXEC} -c "import sysconfig; print(sysconfig.get_path('include'))"
-                  COMMAND tr -d '\n'
-                  OUTPUT_VARIABLE _PYTHON_INCLUDE_PATH)
-  set(PYTHON_INCLUDE_PATH ${_PYTHON_INCLUDE_PATH} CACHE PATH "Python include path")
-endif()
-MESSAGE(STATUS "python3 include path ${PYTHON_INCLUDE_PATH}")
-
-if (NOT NUMPY_INCLUDE_DIR)
-  # first try python3 to get include path
-  EXECUTE_PROCESS(COMMAND ${PYTHON3_EXEC} -c "import numpy; print(numpy.get_include())"
-                  COMMAND tr -d '\n'
-                  OUTPUT_VARIABLE _NUMPY_INCLUDE_DIR)
-  set(NUMPY_INCLUDE_DIR ${_NUMPY_INCLUDE_DIR} CACHE PATH "Numpy include path")
-endif()
-MESSAGE(STATUS "numpy include path ${NUMPY_INCLUDE_DIR}")
-
-if (PYTHON_INCLUDE_PATH AND NUMPY_INCLUDE_DIR)
-  EXECUTE_PROCESS(COMMAND ${PYTHON3_EXEC} -c "import sysconfig; print(sysconfig.get_python_version())"
-                  COMMAND tr -d '\n'
-                  OUTPUT_VARIABLE VER)
-  set(PYTHON_VERSION "${VER}" CACHE STRING "Python version")
-
-  EXECUTE_PROCESS(COMMAND echo ${PYTHON_INCLUDE_PATH}
-                  COMMAND sed -e "s|\\(.*\\)/include.*|\\1|g"
-                  COMMAND tr -d '\n'
-                  OUTPUT_VARIABLE _PYTHON_ROOTDIR)
-  FIND_LIBRARY(PYTHON_LIBRARY
-               NAMES python${VER} python${VER}m
-               PATHS ${_PYTHON_ROOTDIR}/lib ${_PYTHON_ROOTDIR}/lib64
-               NO_DEFAULT_PATH)
-  MESSAGE(STATUS "python library path is ${PYTHON_LIBRARY}")
-endif()
-
-message(STATUS "PYTHON_VERSION = ${PYTHON_VERSION}")
-
-if(EIGEN3_FOUND)
-	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -I${EIGEN3_INCLUDE_DIR}")
-endif(EIGEN3_FOUND)
-
 project(libsakura-python)
 set(CMAKE_INSTALL_PREFIX /usr/local)
 
 option(BUILD_DOC "Use Doxygen to create the HTML based API documentation" OFF)
 
 message("CMAKE_BUILD_TYPE is ${CMAKE_BUILD_TYPE}")
-#set(CMAKE_BUILD_TYPE RelWithDebInfo)
 
 set(CMAKE_CXX_FLAGS "-std=c++11 -Wall -fPIC")
 if(APPLE)
@@ -131,36 +83,19 @@ configure_file (
   "${PROJECT_BINARY_DIR}/libsakura/config-python.h"
   @ONLY)
 
-set(INCLUDE_DIR ${EIGEN3_INCLUDE_DIR}
-	    ${PYTHON_INCLUDE_PATH}
+set(INCLUDE_DIR ${PYTHON_INCLUDE_PATH}
 	    "${PROJECT_SOURCE_DIR}/../src" "${PROJECT_BINARY_DIR}/../bin"
 	    "${PROJECT_BINARY_DIR}" "${PROJECT_SOURCE_DIR}")
 if(LOG4CXX_FOUND)
     set(INCLUDE_DIR ${LOG4CXX_INCLUDE_DIR} "${INCLUDE_DIR}")
 endif(LOG4CXX_FOUND)
 
-if (NUMPY_INCLUDE_DIR)
-    set(INCLUDE_DIR "${INCLUDE_DIR}" ${NUMPY_INCLUDE_DIR})
-endif(NUMPY_INCLUDE_DIR)
+find_package(Python COMPONENTS Interpreter Development.Module NumPy REQUIRED)
 
+Python_add_library(libsakurapy MODULE ${SOURCE})
+set(INCLUDE_DIR "${INCLUDE_DIR}" ${Python_INCLUDE_DIRS} ${Python_NumPy_INCLUDE_DIRS})
 include_directories(${INCLUDE_DIR})
-
-#find_library(pthread pthread)
-add_library(sakurapy SHARED ${SOURCE})
-set(public_headers
-	libsakura/sakura-python.h
-	${PROJECT_BINARY_DIR}/libsakura/config-python.h
-	)
-
-set(libsakura_VERSION_MAJOR 0)
-set(libsakura_VERSION_MINOR 1)
-
-set_target_properties(sakurapy PROPERTIES
-	VERSION "${libsakura_VERSION_MAJOR}.${libsakura_VERSION_MINOR}"
-	SOVERSION "${libsakura_VERSION_MAJOR}"
-	PUBLIC_HEADER "${public_headers}"
-	SUFFIX .so
-)
+message("INCLUDE_DIR is ${INCLUDE_DIR}")
 
 # test
 if(WITH_CASA)
@@ -171,16 +106,16 @@ endif(WITH_CASA)
 # no need to link Python library except macOS
 if (APPLE)
   if(LOG4CXX_FOUND)
-      target_link_libraries(sakurapy sakura log4cxx ${PYTHON_LIBRARY} ${CMAKE_THREAD_LIBS_INIT})
+      target_link_libraries(libsakurapy PUBLIC sakura log4cxx ${PYTHON_LIBRARY} ${CMAKE_THREAD_LIBS_INIT})
   else(LOG4CXX_FOUND)
-      target_link_libraries(sakurapy sakura ${PYTHON_LIBRARY} ${CMAKE_THREAD_LIBS_INIT})
+      target_link_libraries(libsakurapy PUBLIC sakura ${PYTHON_LIBRARY} ${CMAKE_THREAD_LIBS_INIT})
   endif(LOG4CXX_FOUND)
 else()
   message(STATUS "PYTHON Version ${PYTHON_VERSION}: not linking libpython")
   if(LOG4CXX_FOUND)
-      target_link_libraries(sakurapy sakura log4cxx ${CMAKE_THREAD_LIBS_INIT})
+      target_link_libraries(libsakurapy PUBLIC sakura log4cxx ${CMAKE_THREAD_LIBS_INIT})
   else(LOG4CXX_FOUND)
-      target_link_libraries(sakurapy sakura ${CMAKE_THREAD_LIBS_INIT})
+      target_link_libraries(libsakurapy PUBLIC sakura ${CMAKE_THREAD_LIBS_INIT})
   endif(LOG4CXX_FOUND)
 endif()
 
@@ -217,13 +152,33 @@ add_custom_target(pytest
 
 add_dependencies(pytest copyTest)
 
-install(TARGETS sakurapy
-	LIBRARY DESTINATION lib
-	PUBLIC_HEADER DESTINATION include/libsakura)
+set(public_headers
+    libsakura/sakura-python.h
+    ${PROJECT_BINARY_DIR}/libsakura/config-python.h
+)
+
+if (APPLE)
+    message("This is APPLE!")
+    set_target_properties(libsakurapy PROPERTIES
+        PUBLIC_HEADER "${public_headers}"
+        # INSTALL_NAME_DIR "@loader_path/lib"
+        INSTALL_RPATH "@loader_path/lib"
+    )
+else()
+    set_target_properties(libsakurapy PROPERTIES
+        PUBLIC_HEADER "${public_headers}"
+        INSTALL_RPATH "$ORIGIN/lib"
+    )
+endif(APPLE)
+
+install(TARGETS libsakurapy
+	DESTINATION "."
+    PUBLIC_HEADER DESTINATION include/libsakura
+)
 
 if(WITH_CASA)
   message(STATUS "edit dependency on Python")
-  add_custom_command(TARGET sakurapy
+  add_custom_command(TARGET libsakurapy
                      POST_BUILD
                      COMMAND ${PROJECT_SOURCE_DIR}/../bin/osx_python_to_casa.sh )
 endif(WITH_CASA)

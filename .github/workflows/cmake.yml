@@ -42,11 +42,11 @@ jobs:
 
     - name: Install dependencies (Ubuntu)
       if: ${{ matrix.os == 'ubuntu-latest' }}
-      run: sudo apt-get install -y libfftw3-bin libfftw3-dev libeigen3-dev
+      run: sudo apt-get install -y libfftw3-bin libfftw3-dev
 
     - name: Install dependencies (macOS)
       if: ${{ startsWith(matrix.os, 'macos-') }}
-      run: brew install fftw eigen@3
+      run: brew install fftw
 
     - name: Install numpy
       run: python3 -m pip install --upgrade pip numpy
@@ -64,7 +64,11 @@ jobs:
       run: |
         cd ${{github.workspace}}/libsakura/
         mkdir build && cd build
-        cmake .. -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} -DBUILD_DOC=OFF -DSIMD_ARCH=${{ matrix.arch }} -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_PREFIX_PATH=/opt/homebrew/opt/eigen@3
+        cmake .. \
+          -DPython_EXECUTABLE="$(command -v python3)" \
+          -DCMAKE_BUILD_TYPE=${{ env.BUILD_TYPE }} \
+          -DBUILD_DOC=OFF -DSIMD_ARCH=${{ matrix.arch }} \
+          -DCMAKE_POLICY_VERSION_MINIMUM=3.5
 
     - name: Build
       # Build your program with the given configuration
