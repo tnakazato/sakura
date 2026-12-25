@@ -50,18 +50,12 @@ if(APPLE)
   endif(BUNDLE_CASA_APP)
 endif(APPLE)
 
-find_package(FFTW3 3.3.2 REQUIRED)
-if(FFTW3_FOUND)
-	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -I${FFTW3_INCLUDE_DIR}")
-endif(FFTW3_FOUND)
-
 project(libsakura-python)
 set(CMAKE_INSTALL_PREFIX /usr/local)
 
 option(BUILD_DOC "Use Doxygen to create the HTML based API documentation" OFF)
 
 message("CMAKE_BUILD_TYPE is ${CMAKE_BUILD_TYPE}")
-#set(CMAKE_BUILD_TYPE RelWithDebInfo)
 
 set(CMAKE_CXX_FLAGS "-std=c++11 -Wall -fPIC")
 if(APPLE)
@@ -83,11 +77,6 @@ message("CMAKE_CXX_FLAGS_RELEASE was set to ${CMAKE_CXX_FLAGS_RELEASE}")
 set(ADDITIONAL_CXXFLAGS_Default "-march=corei7 -DARCH_SUFFIX=Default -DARCH_DEFAULT=1")
 
 set(SOURCE python-binding.cc)
-#set(SOURCE python-binding.cc ${PROJECT_SOURCE_DIR}/../src/baseline.cc ${PROJECT_SOURCE_DIR}/../src/bit_operation.cc ${PROJECT_SOURCE_DIR}/../src/bool_filter_collection.cc
-#	${PROJECT_SOURCE_DIR}/../src/convolution.cc ${PROJECT_SOURCE_DIR}/../src/gridding.cc ${PROJECT_SOURCE_DIR}/../src/interpolation.cc
-#	${PROJECT_SOURCE_DIR}/../src/normalization.cc ${PROJECT_SOURCE_DIR}/../src/numeric_operation.cc ${PROJECT_SOURCE_DIR}/../src/statistics.cc ${PROJECT_SOURCE_DIR}/../src/fft.cc
-#	${PROJECT_SOURCE_DIR}/../src/gen_util.cc ${PROJECT_SOURCE_DIR}/../src/concurrent.cc ${PROJECT_SOURCE_DIR}/../src/mask_edge.cc
-#	)
 
 configure_file (
   "${PROJECT_SOURCE_DIR}/libsakura/config-python.h.in"
@@ -117,16 +106,16 @@ endif(WITH_CASA)
 # no need to link Python library except macOS
 if (APPLE)
   if(LOG4CXX_FOUND)
-      target_link_libraries(libsakurapy PUBLIC sakura ${FFTW3_LIBRARIES} log4cxx ${PYTHON_LIBRARY} ${CMAKE_THREAD_LIBS_INIT})
+      target_link_libraries(libsakurapy PUBLIC sakura log4cxx ${PYTHON_LIBRARY} ${CMAKE_THREAD_LIBS_INIT})
   else(LOG4CXX_FOUND)
-      target_link_libraries(libsakurapy PUBLIC sakura ${FFTW3_LIBRARIES} ${PYTHON_LIBRARY} ${CMAKE_THREAD_LIBS_INIT})
+      target_link_libraries(libsakurapy PUBLIC sakura ${PYTHON_LIBRARY} ${CMAKE_THREAD_LIBS_INIT})
   endif(LOG4CXX_FOUND)
 else()
   message(STATUS "PYTHON Version ${PYTHON_VERSION}: not linking libpython")
   if(LOG4CXX_FOUND)
-      target_link_libraries(libsakurapy PUBLIC sakura ${FFTW3_LIBRARIES} log4cxx ${CMAKE_THREAD_LIBS_INIT})
+      target_link_libraries(libsakurapy PUBLIC sakura log4cxx ${CMAKE_THREAD_LIBS_INIT})
   else(LOG4CXX_FOUND)
-      target_link_libraries(libsakurapy PUBLIC sakura ${FFTW3_LIBRARIES} ${CMAKE_THREAD_LIBS_INIT})
+      target_link_libraries(libsakurapy PUBLIC sakura ${CMAKE_THREAD_LIBS_INIT})
   endif(LOG4CXX_FOUND)
 endif()
 
